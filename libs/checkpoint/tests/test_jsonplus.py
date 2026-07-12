@@ -333,6 +333,38 @@ def test_serde_jsonplus_bytes() -> None:
     assert serde.loads_typed(dumped) == some_bytes
 
 
+def test_serde_jsonplus_range() -> None:
+    """range must round-trip back to a range (not a raw tuple)."""
+    # Also exercise strict mode (allowed_msgpack_modules=None) so the
+    # SAFE_MSGPACK_TYPES allowlist entry is covered, not just the permissive path.
+    for serde in (
+        JsonPlusSerializer(),
+        JsonPlusSerializer(allowed_msgpack_modules=None),
+    ):
+        for value in (range(0, 10, 2), range(5), range(10, 0, -1)):
+            result = serde.loads_typed(serde.dumps_typed(value))
+            assert isinstance(result, range)
+            assert result == value
+
+
+def test_serde_jsonplus_pure_path() -> None:
+    """PurePath variants must round-trip to the same type (not a raw tuple)."""
+    # Also exercise strict mode (allowed_msgpack_modules=None) so the
+    # SAFE_MSGPACK_TYPES allowlist entries are covered, not just the permissive path.
+    for serde in (
+        JsonPlusSerializer(),
+        JsonPlusSerializer(allowed_msgpack_modules=None),
+    ):
+        for value in (
+            pathlib.PurePosixPath("/a/b"),
+            pathlib.PureWindowsPath("a", "b"),
+            pathlib.PurePath("foo", "bar"),
+        ):
+            result = serde.loads_typed(serde.dumps_typed(value))
+            assert isinstance(result, type(value))
+            assert result == value
+
+
 def test_lc2_json_safe_type_revives_without_allowlist() -> None:
     """Old 'json' blobs with lc=2 for safe types must revive without an explicit allowlist.
 

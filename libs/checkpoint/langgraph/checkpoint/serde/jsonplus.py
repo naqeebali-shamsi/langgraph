@@ -350,11 +350,26 @@ def _msgpack_default(obj: Any) -> str | ormsgpack.Ext:
                 ),
             ),
         )
-    elif isinstance(obj, pathlib.Path):
+    elif isinstance(obj, pathlib.PurePath):
+        # PurePath is the common base of both the pure variants
+        # (PurePosixPath/PureWindowsPath) and the concrete Path classes, so this
+        # branch covers all of them. The exact class is encoded and rebuilt from
+        # its parts, so the original type is preserved on round-trip.
         return ormsgpack.Ext(
             EXT_CONSTRUCTOR_POS_ARGS,
             _msgpack_enc(
                 (obj.__class__.__module__, obj.__class__.__name__, obj.parts),
+            ),
+        )
+    elif isinstance(obj, range):
+        return ormsgpack.Ext(
+            EXT_CONSTRUCTOR_POS_ARGS,
+            _msgpack_enc(
+                (
+                    obj.__class__.__module__,
+                    obj.__class__.__name__,
+                    (obj.start, obj.stop, obj.step),
+                ),
             ),
         )
     elif isinstance(obj, re.Pattern):
